@@ -11,7 +11,7 @@ with open(filename, "r") as f:
 
 ans = 0
 
-color_map = {
+offset_by_color = {
     "r": 0,
     "o": 1,
     "y": 2,
@@ -20,25 +20,21 @@ color_map = {
     "v": 5,
 }
 
+
+def color_dist(from_color, to_color) -> int:
+    return (offset_by_color[to_color] - offset_by_color[from_color] + 6) % 6 or 6
+
+
 cur_color = "r"
 for c in lines[0].strip():
-    match cur_color:
-        case "r":
-            ans += color_map[c] or 6
-        case "o":
-            ans += (color_map[c] - 1 + 6) % 6 or 6
-        case "y":
-            ans += (color_map[c] - 2 + 6) % 6 or 6
-        case "g":
-            ans += (color_map[c] - 3 + 6) % 6 or 6
-        case "b":
-            ans += (color_map[c] - 4 + 6) % 6 or 6
-        case "v":
-            ans += (color_map[c] - 5 + 6) % 6 or 6
+    ans += color_dist(cur_color, c)
     cur_color = c
 
 print(ans)
 
+# Strategy: group all instances of each color back to back. Then move on to the next farthest color.
+#
+# Since we start on red, go all "r", then all "v", then all "b", ..., ending on all "o".
 color_counts = Counter(lines[0].strip())
 assert "r" in color_counts
 assert "o" in color_counts
@@ -47,7 +43,20 @@ assert "g" in color_counts
 assert "b" in color_counts
 assert "v" in color_counts
 
-# ans = color_counts['r']*6 + 5 + (color_counts['v']-1)*6 + 5 + (color_counts['b']-1)*6 + 5 + (color_counts['g']-1)*6 + 5 + (color_counts['y']-1)*6 + 5 + (color_counts['o']-1)*6
+# Turns out, in my input, there are no "y", which changes the calculation a bit
+# ans = (
+#     color_counts["r"] * 6
+#     + 5
+#     + (color_counts["v"] - 1) * 6
+#     + 5
+#     + (color_counts["b"] - 1) * 6
+#     + 5
+#     + (color_counts["g"] - 1) * 6
+#     + 5
+#     + (color_counts["y"] - 1) * 6
+#     + 5
+#     + (color_counts["o"] - 1) * 6
+# )
 ans = (
     color_counts["r"] * 6
     + 5
