@@ -1,4 +1,3 @@
-from enum import IntEnum
 from collections import Counter
 
 filename = "example1.txt"

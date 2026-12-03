@@ -1,3 +1,9 @@
+import pathlib
+import sys
+aoclib_path = pathlib.Path(__file__).parent.parent / "aoclib"
+sys.path.append(str(aoclib_path.resolve()))
+from aoclib import *
+
 filename = "example1.txt"
 filename = "example2.txt"
 filename = "input.txt"
@@ -6,12 +12,7 @@ lines = None
 with open(filename, "r") as f:
     lines = f.readlines()
 
-
-trees = set()
-for y, line in enumerate(lines):
-    for x, c in enumerate(line.strip()):
-        if c == "#":
-            trees.add((x, y))
+trees = set(Grid(lines).data.keys())
 
 
 def get_square(t1, t2, t3, t4):
@@ -24,9 +25,9 @@ for t1 in trees:
     for t2 in trees:
         if t1 == t2 or t1 > t2:
             continue
-        dx, dy = t2[0] - t1[0], t2[1] - t1[1]
-        for t3 in [(t1[0] + dy, t1[1] - dx), (t1[0] - dy, t1[1] + dx)]:
-            t4 = (t3[0] + dx, t3[1] + dy)
+        dx, dy = t2.x - t1.x, t2.y - t1.y
+        for t3 in [Vec2(t1.x + dy, t1.y - dx), Vec2(t1.x - dy, t1.y + dx)]:
+            t4 = Vec2(t3.x + dx, t3.y + dy)
             square = get_square(t1, t2, t3, t4)
             if t3 in trees and t4 in trees:
                 if dx == 0 or dy == 0 and square not in grid_aligned_squares:
