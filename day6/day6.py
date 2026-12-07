@@ -23,32 +23,9 @@ for line in lines:
     for connection in connections.split(","):
         graph.add_edge(id, connection)
 
-# Seed edge of square
-for node, node_data in graph.nodes.items():
-    if len(graph.adj[node]) < 4:
-        node_data["depth"] = 0
+center_node = nx.center(graph)[0]
+print("Part 1:", center_node)
 
-# Fill in towards the center
-all_nodes_labeled = False
-max_depth = 0
-while not all_nodes_labeled:
-    max_depth += 1
-    all_nodes_labeled = True
-    for node, node_data in graph.nodes.items():
-        if "depth" in node_data:
-            continue
-        all_nodes_labeled = False
-        for neighbor in graph.adj[node]:
-            neighbor_data = graph.nodes[neighbor]
-            if "depth" in neighbor_data and neighbor_data["depth"] == max_depth - 1:
-                node_data["depth"] = max_depth
-
-center_node = None
-for node, node_data in graph.nodes.items():
-    if node_data["depth"] == max_depth - 1:
-        center_node = node
-
-print(center_node)
 
 # Part 2:
 def is_corner(node) -> bool:
@@ -77,6 +54,10 @@ def is_across_from_center(n1, n2) -> bool:
     return len(shortest_paths[1]) > 3
 
 
+def at_edge(node) -> bool:
+    return len(graph.adj[node]) < 4
+
+
 # First, construct a coordinate mapping
 # To do this, I think, start from the center, then fill out its neighbors
 # Must make sure that center neighbors that end up opposite each other actually start that way
@@ -101,7 +82,7 @@ else:
         graph.nodes[center_neighbors[3]]["coord"] = Vec2(0, -1)
         graph.nodes[center_neighbors[1]]["coord"] = Vec2(1, 0)
         graph.nodes[center_neighbors[2]]["coord"] = Vec2(-1, 0)
-if graph.nodes[center_neighbors[0]]["depth"] != 0:
+if not at_edge(center_neighbors[0]):
     center_edge_nodes.update(center_neighbors)
 
 # Then fill in the corners
@@ -117,7 +98,7 @@ for corner in corners:
         graph.nodes[corner]["coord"] = Vec2(a.x, b.y)
     else:
         graph.nodes[corner]["coord"] = Vec2(b.x, a.y)
-    if graph.nodes[corner]["depth"] != 0:
+    if not at_edge(corner):
         center_edge_nodes.add(corner)
 # Then you can treat all the filled nodes as a new center
 # From each edge node in the center square, there should only be one direction to expand in
@@ -159,7 +140,7 @@ while True:
                 graph.nodes[unlabelled_neighbors[1]]["coord"] = (
                     center_edge_coord + offset
                 )
-            if graph.nodes[unlabelled_neighbors[0]]["depth"] != 0:
+            if not at_edge(unlabelled_neighbors[0]):
                 next_center_edge_nodes.update(unlabelled_neighbors)
         else:
             unlabelled_neighbor = unlabelled_neighbors[0]
@@ -173,7 +154,7 @@ while True:
                     center_edge_coord.x,
                     center_edge_coord.y + (1 if center_edge_coord.y > 0 else -1),
                 )
-            if graph.nodes[unlabelled_neighbor]["depth"] != 0:
+            if not at_edge(unlabelled_neighbor):
                 next_center_edge_nodes.add(unlabelled_neighbor)
 
     corners = [node for node in graph.nodes if is_corner(node)]
@@ -188,7 +169,7 @@ while True:
             graph.nodes[corner]["coord"] = Vec2(a.x, b.y)
         else:
             graph.nodes[corner]["coord"] = Vec2(b.x, a.y)
-        if graph.nodes[corner]["depth"] != 0:
+        if not at_edge(corner):
             next_center_edge_nodes.add(corner)
     if not next_center_edge_nodes:
         break
@@ -222,7 +203,7 @@ else:
     X2, Y2 = 29, 59
     X3, Y3 = 56, 35
 
-coeff_matrix = np.asmatrix(
+coeff_matrix = np.array(
     [
         [v1.x, v1.y, 1, 0, 0, 0],
         [0, 0, 0, v1.x, v1.y, 1],
@@ -232,12 +213,12 @@ coeff_matrix = np.asmatrix(
         [0, 0, 0, v3.x, v3.y, 1],
     ]
 )
-mapped_coords = np.asmatrix([X1, Y1, X2, Y2, X3, Y3]).T
-A_entries = coeff_matrix.I * mapped_coords
-A = np.asmatrix(
+mapped_coords = np.array([X1, Y1, X2, Y2, X3, Y3]).T
+A_entries = np.linalg.tensorsolve(coeff_matrix, mapped_coords)
+A = np.array(
     [
-        [A_entries[0, 0], A_entries[1, 0], A_entries[2, 0]],
-        [A_entries[3, 0], A_entries[4, 0], A_entries[5, 0]],
+        [A_entries[0], A_entries[1], A_entries[2]],
+        [A_entries[3], A_entries[4], A_entries[5]],
         [0, 0, 1],
     ]
 )
@@ -245,8 +226,8 @@ A = np.asmatrix(
 
 # Finally apply the linear mapping to the light with ID 2026
 if filename == "example1.txt":
-    v7 = graph.nodes["7"]["coord"]
-    print(A * np.asmatrix([v7.x, v7.y, 1]).T)
+    v = graph.nodes["7"]["coord"]
 else:
-    v2026 = graph.nodes["2026"]["coord"]
-    print(A * np.asmatrix([v2026.x, v2026.y, 1]).T)
+    v = graph.nodes["2026"]["coord"]
+V = np.rint(A @ np.array([v.x, v.y, 1]).T)
+print("Part 2:", ",".join(str(int(value)) for value in V[:2]))
