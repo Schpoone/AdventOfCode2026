@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from functools import total_ordering
 
+
 @total_ordering
 @dataclass
 class Vec2:
@@ -83,14 +84,26 @@ class Vec3:
     def __neg__(self):
         return Vec3(-self.x, -self.y, -self.z)
 
+
+NORTH = Vec2(0, -1)
+SOUTH = Vec2(0, 1)
+EAST = Vec2(1, 0)
+WEST = Vec2(-1, 0)
+FOUR_NEIGHBOR_OFFSETS = [NORTH, SOUTH, EAST, WEST]
+
+
 class Grid:
     data: dict[Vec2, str]
+    bounds: Vec2
+    ignore: str
 
-    def __init__(self, lines: list[str]) -> None:
-        self.data = Grid.parse(lines)
+    def __init__(self, lines: list[str], ignore: str = ".") -> None:
+        self.parse(lines, ignore)
+        self.bounds = (
+            Vec2(len(lines[0].strip()), len(lines)) if len(lines) > 0 else Vec2(0, 0)
+        )
 
-    @classmethod
-    def parse(cls, lines: list[str], ignore: str = ".") -> dict[Vec2, str]:
+    def parse(self, lines: list[str], ignore: str = "."):
         """
         Parse a grid input into map from coordinate to character.
 
@@ -106,19 +119,16 @@ class Grid:
             for x, c in enumerate(line.strip()):
                 if c in ignore:
                     continue
-                data[Vec2(x,y)] = c
-        return data
+                data[Vec2(x, y)] = c
+        self.data = data
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+    def __str__(self) -> str:
+        grid_str = ""
+        for y in range(int(self.bounds.y)):
+            for x in range(int(self.bounds.x)):
+                if Vec2(x, y) in self.data:
+                    grid_str += self.data[Vec2(x, y)]
+                else:
+                    grid_str += "."
+            grid_str += "\n"
+        return grid_str
