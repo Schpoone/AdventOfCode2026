@@ -97,13 +97,13 @@ class Grid:
     bounds: Vec2
     ignore: str
 
-    def __init__(self, lines: list[str], ignore: str = ".") -> None:
+    def __init__(self, lines: list[str], ignore: str = "") -> None:
         self.parse(lines, ignore)
         self.bounds = (
             Vec2(len(lines[0].strip()), len(lines)) if len(lines) > 0 else Vec2(0, 0)
         )
 
-    def parse(self, lines: list[str], ignore: str = "."):
+    def parse(self, lines: list[str], ignore: str = ""):
         """
         Parse a grid input into map from coordinate to character.
 
