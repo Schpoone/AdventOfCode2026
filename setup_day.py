@@ -22,7 +22,7 @@ if not os.path.isdir(path):
     os.mkdir(path)
 
 # Create template files
-if not os.path.exists(os.path.join(path, "script.py")):
+if not os.path.exists(os.path.join(path, f"{path}.py")):
     os.system(f"cp template.py {path}/{path}.py")
 
 if not os.path.exists(os.path.join(path, "example1.txt")):
