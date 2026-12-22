@@ -15,42 +15,6 @@ lines = None
 with open(filename, "r") as f:
     lines = f.readlines()
 
-ans = 0
-
-locations = dict()
-
-
-def has_coords(node) -> bool:
-    return isinstance(locations.get(node), Vec2)
-
-
-def parse_instruction(line):
-    if "at" in line:
-        location, _, _, coords = line.strip().split()
-        x, y = coords.split(",")
-        locations[location] = Vec2(int(x), int(y))
-    elif "from" in line:
-        location, _, coord, _, src = line.strip().split()
-        x, y = coord.split(",")
-        offset = Vec2(int(x), int(y))
-        if has_coords(src):
-            locations[location] = locations[src] + offset
-    else:
-        location, _, _, src1, _, src2 = line.strip().split()
-        if not has_coords(src1) or not has_coords(src2):
-            return
-        v1, v2 = locations[src1], locations[src2]
-        locations[location] = Vec2(v1.x / 2, v1.y / 2) + Vec2(v2.x / 2, v2.y / 2)
-
-
-# TODO: stop brute forcing it
-# while not has_coords("SHOVEL"):
-#     for line in lines:
-#         parse_instruction(line)
-#
-# print("Part 1:", locations["SHOVEL"])
-
-# Part 2:
 VISUALIZATION = False
 
 G = nx.MultiGraph()
@@ -75,8 +39,13 @@ for line in lines:
             location, src2, kind="between", location=location, src1=src1, src2=src2
         )
 
-component = nx.node_connected_component(G, "X")
-outside_component = [node for node in G.nodes.keys() if node not in component]
+shovel_component = nx.node_connected_component(G, "SHOVEL")
+x_component = nx.node_connected_component(G, "X")
+outside_component = [
+    node
+    for node in G.nodes.keys()
+    if node not in shovel_component and node not in x_component
+]
 for node in outside_component:
     G.remove_node(node)
 
@@ -122,7 +91,7 @@ if VISUALIZATION:
     initial_nodes = set(
         [node for node in G.nodes.keys() if G.nodes[node].get("coords")]
     )
-while "X" not in filled:
+while True:
     filled_size = len(filled)
 
     # Fill in basic cases
@@ -245,6 +214,10 @@ while "X" not in filled:
             G.nodes[node1]["coords"] = G.nodes[node2]["coords"]
             filled.add(node1)
 
+    if len(filled) == filled_size:
+        break
+
+print("Part 1:", G.nodes["SHOVEL"]["coords"])
 print("Part 2:", G.nodes["X"]["coords"])
 
 if VISUALIZATION:
@@ -279,4 +252,3 @@ if VISUALIZATION:
         G, pos=pos, node_color=colors, labels=labels, edge_color=edge_colors
     )
     plt.show()
-
