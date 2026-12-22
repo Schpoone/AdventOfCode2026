@@ -44,17 +44,16 @@ def parse_instruction(line):
 
 
 # TODO: stop brute forcing it
-while not has_coords("SHOVEL"):
-    for line in lines:
-        parse_instruction(line)
-
-print("Part 1:", locations["SHOVEL"])
+# while not has_coords("SHOVEL"):
+#     for line in lines:
+#         parse_instruction(line)
+#
+# print("Part 1:", locations["SHOVEL"])
 
 # Part 2:
 VISUALIZATION = False
 
 G = nx.MultiGraph()
-locations = dict()
 for line in lines:
     if "at" in line:
         location, _, _, coords = line.strip().split()
@@ -246,22 +245,7 @@ while "X" not in filled:
             G.nodes[node1]["coords"] = G.nodes[node2]["coords"]
             filled.add(node1)
 
-    # Manually fill in cases with transitive "between" edges so you can split the shared line into geometric thirds or more
-    # TODO: this seems logically sound but it makes my answer wrong for some reason
-    # if "FMPTFC" in filled and "NKP" in filled:
-    #     src1, src2 = G.nodes["FMPTFC"]["coords"], G.nodes["NKP"]["coords"]
-    #     if "CTPPTT" not in filled:
-    #         G.nodes["CTPPTT"]["coords"] = Vec2(
-    #             src1.x * 2 / 3 + src2.x / 3, src1.y * 2 / 3 + src2.y / 3
-    #         )
-    #     if "GBSHBT" not in filled:
-    #         G.nodes["GBSHBT"]["coords"] = Vec2(
-    #             src1.x / 3 + src2.x * 2 / 3, src1.y / 3 + src2.y * 2 / 3
-    #         )
-    #     filled.update(["CTPPTT", "GBSHBT"])
-
 print("Part 2:", G.nodes["X"]["coords"])
-
 
 if VISUALIZATION:
     pos = nx.kamada_kawai_layout(G)
@@ -295,3 +279,4 @@ if VISUALIZATION:
         G, pos=pos, node_color=colors, labels=labels, edge_color=edge_colors
     )
     plt.show()
+
