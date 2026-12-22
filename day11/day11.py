@@ -3,7 +3,6 @@ import sys
 aoclib_path = pathlib.Path(__file__).parent.parent / "aoclib"
 sys.path.append(str(aoclib_path.resolve()))
 from aoclib import *
-from functools import lru_cache
 
 filename = "example1.txt"
 # filename = "example2.txt"
@@ -17,7 +16,6 @@ acc = 2026
 
 for line in lines:
     tokens = line.strip().split()
-    condition = None
     if "if" in tokens:
         condition = (tokens[-2], int(tokens[-1]))
         if "+" == tokens[3]:
@@ -44,46 +42,67 @@ print("Part 1:", acc)
 
 lines.reverse()
 
-# This isn't good enough. Maybe consider multithreading? But it seems like this is not a good approach.
-# Multithreading doesn't really work either (at least not when I tried)
-# I think there's a way to do it in O(len(lines)) analytically with ranges?
-# @lru_cache(maxsize=(1024*1024*1024))
-def get_num_possible(line_idx: int, acc: int) -> int:
-    print(line_idx)
-    if line_idx >= len(lines):
-        return 1
-    num_possible = 0
-    tokens = lines[line_idx].strip().split()
-    condition = None
+# Ranges are inclusive on both sides
+ranges = set([(2026,2026)])
+for line in lines:
+    # print(ranges)
+    print(line.strip())
+    new_ranges = set()
+    tokens = line.strip().split()
     if "if" in tokens:
         condition = (tokens[-2], int(tokens[-1]))
-        old_value = acc
-        if "+" == tokens[3]:
-            addend = int(tokens[4])
-            old_value = acc - addend
-        else:
-            minuend = int(tokens[2])
-            old_value = minuend - acc
+        for acc_range in ranges:
+            new_acc_range = acc_range
+            if "+" == tokens[3]:
+                addend = int(tokens[4])
+                new_acc_range = (acc_range[0] - addend, acc_range[1] - addend)
+            else:
+                minuend = int(tokens[2])
+                new_acc_range = (minuend - acc_range[1], minuend - acc_range[0])
 
-        if condition[0] == "<":
-            if old_value < condition[1]:
-                num_possible += get_num_possible(line_idx + 1, old_value)
-            if acc >= condition[1]:
-                num_possible += get_num_possible(line_idx + 1, acc)
-        else:
-            if old_value > condition[1]:
-                num_possible += get_num_possible(line_idx + 1, old_value)
-            if acc <= condition[1]:
-                num_possible += get_num_possible(line_idx + 1, acc)
+            if condition[0] == "<":
+                if new_acc_range[0] < condition[1] and new_acc_range[1] < condition[1]:
+                    new_ranges.add(new_acc_range)
+                elif new_acc_range[0] < condition[1] and new_acc_range[1] >= condition[1]:
+                    new_ranges.add((new_acc_range[0], condition[1] - 1))
+                if acc_range[0] >= condition[1] and acc_range[1] >= condition[1]:
+                    new_ranges.add(acc_range)
+                elif acc_range[0] < condition[1] and acc_range[1] >= condition[1]:
+                    new_ranges.add((condition[1], acc_range[1]))
+            else:
+                if new_acc_range[0] > condition[1] and new_acc_range[1] > condition[1]:
+                    new_ranges.add(new_acc_range)
+                elif new_acc_range[0] <= condition[1] and new_acc_range[1] > condition[1]:
+                    new_ranges.add((condition[1] + 1, new_acc_range[1]))
+                if acc_range[0] <= condition[1] and acc_range[1] <= condition[1]:
+                    new_ranges.add(acc_range)
+                elif acc_range[0] <= condition[1] and acc_range[1] > condition[1]:
+                    new_ranges.add((acc_range[0], condition[1]))
     else:
         if "+" == tokens[3]:
             addend = int(tokens[4])
-            num_possible += get_num_possible(line_idx + 1, acc - addend)
+            new_ranges.update((acc_range[0] - addend, acc_range[1] - addend) for acc_range in ranges)
         else:
             minuend = int(tokens[2])
-            num_possible += get_num_possible(line_idx + 1, minuend - acc)
+            new_ranges.update((minuend - acc_range[1], minuend - acc_range[0]) for acc_range in ranges)
 
-    print("num_possible:", num_possible)
-    return num_possible
+    ranges = new_ranges
+    merged_ranges = set()
+    for range_acc in ranges:
+        for merged_range in merged_ranges:
+            if merged_range[1] < range_acc[0] - 1:
+                continue
+            elif merged_range[0] > range_acc[1] + 1:
+                continue
+            merged_ranges.discard(merged_range)
+            new_min = min(merged_range[0], range_acc[0])
+            new_max = max(merged_range[1], range_acc[1])
+            merged_ranges.add((new_min, new_max))
+            break
+        else:
+            merged_ranges.add(range_acc)
+    ranges = merged_ranges
 
-print("Part 2:", get_num_possible(0, 2026))
+
+# TODO: This still takes ~30 minutes
+print("Part 2:", sum(acc_range[1] - acc_range[0] + 1 for acc_range in ranges))
